@@ -1,0 +1,32 @@
+{
+  "now": {
+    "temp": 14,
+    "max": 14,
+    "min": 3,
+    "code": 0,
+    "kind": "sun",
+    "text": "晴"
+  },
+  "days": [
+    {
+      "label": "明天",
+      "max": 15,
+      "min": 3,
+      "code": 0,
+      "kind": "sun",
+      "text": "晴"
+    },
+    {
+      "label": "周日",
+      "max": 17,
+      "min": 3,
+      "code": 2,
+      "kind": "partly",
+      "text": "多云"
+    }
+  ],
+  "updated": "11-20 14:08",
+  "source": "open-meteo",
+  "stale": false,
+  "key": "30.2936,120.1614,Asia/Shanghai"
+}

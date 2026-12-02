@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KindleKanban · 看板管理</title>
+<style>
+  :root{
+    --bg:#f4f4f1; --card:#fff; --line:#e4e3de; --ink:#1a1a1a; --ink2:#84837d;
+    --accent:#1e6b52; --warn:#b4472a; --radius:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.6;padding-bottom:24px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 18px 0}
+
+  header{display:flex;align-items:baseline;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{font-size:20px;font-weight:650;letter-spacing:-.2px}
+  .brand small{font-weight:400;color:var(--ink2);font-size:13px;margin-left:8px;letter-spacing:0}
+  .head-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px}
+  .head-right a{color:var(--ink2);text-decoration:none;border-bottom:1px solid var(--line)}
+  .head-right a:hover{color:var(--ink);border-color:var(--ink)}
+  #savedHint{color:var(--ink2);font-size:12.5px}
+
+  main{display:grid;grid-template-columns:168px minmax(0,1fr) 280px;gap:16px;align-items:start}
+  main > *{min-width:0}
+
+  /* 左侧导航 */
+  .panel-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:16px}
+  .nav-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    padding:10px 11px;border:1px solid transparent;background:transparent;
+    border-radius:9px;color:var(--ink2);font-size:14px}
+  .nav-item:hover{background:#ecebe6;color:var(--ink)}
+  .nav-item.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .nav-item .ico{width:18px;text-align:center;font-size:15px;opacity:.85}
+  .nav-item .nav-label{flex:1;white-space:nowrap}
+  .nav-item .nav-badge{font-size:11px;background:#f1f0ec;color:var(--ink2);
+    border-radius:20px;padding:0 6px;min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
+  .nav-item.on .nav-badge{background:rgba(255,255,255,.2);color:#fff}
+  .panel-pane{display:none}
+  .panel-pane.on{display:block}
+
+  @media (max-width:1000px){
+    main{grid-template-columns:150px minmax(0,1fr)}
+    aside{grid-column:1 / -1}
+    aside section.card{position:static}
+  }
+  @media (max-width:640px){
+    main{grid-template-columns:minmax(0,1fr)}
+    .panel-nav{position:static;flex-direction:row;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+    .nav-item{width:auto;flex:1;justify-content:center;gap:5px;padding:8px 4px;font-size:13px}
+    .nav-item .ico{width:auto}
+    .nav-item .nav-badge{display:none}
+    aside{order:-1;grid-column:auto}
+    .preview-img{max-height:280px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:16px 12px 0}
+    section.card{padding:14px 12px 12px}
+    .row{gap:6px;padding:5px 2px}
+    .row .idx{width:12px}
+    .row .ops button{padding:3px 5px;font-size:12.5px}
+    .notecard{padding:9px 8px 6px}
+  }
+
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 16px 14px;margin-bottom:16px}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .card-head h2{font-size:15px;font-weight:600;margin:0;letter-spacing:.2px}
+  .badge{font-size:11.5px;color:var(--ink2);background:#f1f0ec;border-radius:20px;padding:1px 8px;
+    font-variant-numeric:tabular-nums}
+  .card-head .spacer{margin-left:auto}
+
+  button{font:inherit;font-size:13px;border-radius:8px;border:1px solid var(--line);background:#fff;
+    color:var(--ink);padding:6px 12px;cursor:pointer;transition:.12s}
+  button:hover{border-color:#c9c8c2;background:#fafaf8}
+  button:active{transform:translateY(.5px)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary:hover{background:#000}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink2);padding:4px 7px}
+  button.ghost:hover{background:#f1f0ec;color:var(--ink)}
+  button.danger:hover{color:var(--warn);border-color:#e8cfc8;background:#fdf6f4}
+  button:disabled{opacity:.45;cursor:not-allowed}
+
+  .list{display:flex;flex-direction:column;gap:2px}
+  .row{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;min-width:0}
+  .row:hover{background:#fafaf8}
+  .row .idx{width:16px;font-size:11.5px;color:#b4b3ad;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+  .chk{appearance:none;width:17px;height:17px;border:1.5px solid #c7c6c0;border-radius:5px;
+    flex:none;cursor:pointer;position:relative;transition:.12s}
+  .chk:checked{background:var(--ink);border-color:var(--ink)}
+  .chk:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:5px;height:9px;
+    border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(42deg)}
+  .row input.txt,textarea{
+    font:inherit;font-size:14.5px;color:inherit;border:1px solid transparent;background:transparent;
+    border-radius:6px;padding:4px 6px;width:100%;min-width:0;outline:none;transition:.12s;resize:vertical;
+  }
+  .row input.txt{flex:1 1 60px;width:auto}
+  .row input.txt:hover{background:#fbfbf9}
+  .row input.txt:focus,textarea:focus{background:#fff;border-color:#d6d5cf;box-shadow:0 0 0 3px rgba(0,0,0,.035)}
+  .row.done input.txt{color:#a8a7a1;text-decoration:line-through;text-decoration-color:#c9c8c2}
+  .row .ops{display:flex;gap:1px;flex:none;opacity:0;transition:.12s}
+  .row:hover .ops,.notecard:hover .ops{opacity:1}
+  @media (hover:none){.row .ops,.notecard .ops{opacity:1}}
+  .hide-mark{font-size:11px;color:#b8a07a;background:#fbf6ec;border-radius:4px;padding:0 5px;flex:none;white-space:nowrap}
+
+  .empty{padding:16px 6px;color:var(--ink2);font-size:13.5px}
+
+  .notecard{border:1px solid var(--line);border-radius:10px;padding:10px 10px 8px;margin-bottom:9px;
+    background:#fdfdfc;min-width:0}
+  .notecard textarea{font-size:14px;line-height:1.55;min-height:76px}
+  .notecard .nc-foot{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .notecard .nc-count{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .notecard .nc-foot button{margin-left:auto}
+
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .field label{font-size:12px;color:var(--ink2)}
+  .field input,.field select{
+    font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;outline:none;width:100%;min-width:0;transition:.12s;
+  }
+  .field input:focus,.field select:focus{border-color:#c2c1bb;box-shadow:0 0 0 3px rgba(0,0,0,.035)}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .with-btn{display:flex;gap:6px}
+  .with-btn input{flex:1 1 auto;min-width:0}
+
+  .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}
+  .seg label{flex:1;text-align:center;padding:8px 6px;font-size:13.5px;cursor:pointer;color:var(--ink2);
+    transition:.12s;user-select:none}
+  .seg label:first-child{border-right:1px solid var(--line)}
+  .seg label.on{background:var(--ink);color:#fff}
+  .seg input{display:none}
+
+  /* 显示开关 */
+  .vis-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);
+    cursor:pointer;user-select:none;white-space:nowrap}
+  .vis-toggle input{display:none}
+  .vis-toggle .track{width:30px;height:17px;border-radius:20px;background:#d5d4ce;position:relative;transition:.15s;flex:none}
+  .vis-toggle .track::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;
+    background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .vis-toggle input:checked + .track{background:var(--accent)}
+  .vis-toggle input:checked + .track::after{left:15px}
+
+  .cands{display:flex;flex-direction:column;gap:4px;margin:-4px 0 12px}
+  .cand{text-align:left;display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 10px}
+  .cand em{font-style:normal;color:var(--ink2);font-size:12px}
+
+  .tip{font-size:12px;color:var(--ink2);margin:2px 0 0;line-height:1.5}
+  .auto-box{background:#f7f7f4;border-radius:9px;padding:11px 13px;font-size:13px;color:#5d5c56;line-height:1.65}
+  .auto-box b{color:var(--ink)}
+
+  /* 照片面板 */
+  .photo-drop{border:1.5px dashed var(--line);border-radius:10px;padding:22px 14px;text-align:center;
+    cursor:pointer;transition:.15s;background:#fbfbf9}
+  .photo-drop:hover{background:#f4f3ef;border-color:var(--ink2)}
+  .photo-drop.drag{background:#efeee9;border-color:var(--ink)}
+  .photo-drop-inner{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:13px}
+  .photo-drop-ico{font-size:30px;color:var(--ink2);line-height:1}
+  .photo-progress{font-size:12px;color:var(--ink2);margin-top:8px;min-height:0}
+  .photo-progress.on{color:#3a7d44}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+  .photo-card{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f4f3ef}
+  .photo-card img{width:100%;height:110px;object-fit:cover;display:block;background:#eee}
+  .photo-card .pc-no{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.6);color:#fff;
+    font-size:11px;border-radius:5px;padding:1px 6px}
+  .photo-card .pc-name{font-size:11.5px;color:var(--ink2);padding:5px 6px 2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .photo-card .pc-ops{display:flex;gap:3px;padding:4px 6px 6px}
+  .photo-card .pc-ops button{flex:1;padding:3px 2px;font-size:12px;line-height:1.2}
+  .photo-card .pc-ops button.del{color:#a33}
+
+  /* 预览 */
+  aside section.card{position:sticky;top:16px}
+  .preview-img{width:100%;max-width:100%;border:1px solid var(--line);border-radius:8px;display:block;
+    background:#fff;max-height:400px;object-fit:contain}
+  aside .btn-row{display:flex;gap:7px;margin-top:12px}
+  aside .btn-row button{flex:1;text-align:center;padding:7px 8px}
+
+  /* 保存状态提示 */
+  #saveState{font-size:12px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+  #saveState .dot{width:6px;height:6px;border-radius:50%;background:#b9b8b2;display:inline-block;transition:.2s}
+  #saveState.saving .dot{background:#c99b3a}
+  #saveState.saved .dot{background:var(--accent)}
+  #saveState.error .dot{background:var(--warn)}
+
+  #toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,14px);background:#1a1a1a;color:#fff;
+    font-size:13.5px;padding:9px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.22s;z-index:30;
+    max-width:86vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #toast.bad{background:#8f3a24}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">KindleKanban<small>看板管理</small></div>
+    <div class="head-right">
+      <span id="saveState"><span class="dot"></span><span id="savedHint"></span></span>
+      <a href="/" target="_blank" rel="noopener">看板预览 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <nav class="panel-nav" id="panelNav">
+      <button class="nav-item on" type="button" data-panel="todo">
+        <span class="ico">☑</span><span class="nav-label">待办</span>
+        <span class="nav-badge" id="navTodoBadge">0</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="note">
+        <span class="ico">▤</span><span class="nav-label">便签</span>
+        <span class="nav-badge" id="navNoteBadge">0</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="loc">
+        <span class="ico">◎</span><span class="nav-label">城市与天气</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="quote">
+        <span class="ico">✦</span><span class="nav-label">每日短语</span>
+        <span class="nav-badge" id="navQuoteBadge">0</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="photo">
+        <span class="ico">▧</span><span class="nav-label">照片</span>
+        <span class="nav-badge" id="navPhotoBadge">0</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="schedule">
+        <span class="ico">◷</span><span class="nav-label">刷新设置</span>
+      </button>
+      <button class="nav-item" type="button" data-panel="device">
+        <span class="ico">▣</span><span class="nav-label">设备设置</span>
+      </button>
+    </nav>
+
+    <div class="col">
+      <!-- 待办 -->
+      <section class="card panel-pane on" data-panel="todo">
+        <div class="card-head">
+          <h2>待办</h2>
+          <span class="badge" id="todoBadge">0 / 0</span>
+          <span class="spacer"></span>
+          <label class="vis-toggle" title="在看板上显示/隐藏待办板块">
+            <input type="checkbox" id="visTodos"><span class="track"></span>显示
+          </label>
+          <button id="addTodo">＋ 添加</button>
+        </div>
+        <div class="list" id="todoList"></div>
+        <p class="tip" id="todoTip"></p>
+      </section>
+
+      <!-- 便签 -->
+      <section class="card panel-pane" data-panel="note">
+        <div class="card-head">
+          <h2>便签</h2>
+          <span class="badge" id="noteBadge">0</span>
+          <span class="spacer"></span>
+          <label class="vis-toggle" title="在看板上显示/隐藏便签板块">
+            <input type="checkbox" id="visNotes"><span class="track"></span>显示
+          </label>
+          <button id="addNote">＋ 添加</button>
+        </div>
+        <div id="noteList"></div>
+        <p class="tip" id="noteTip"></p>
+      </section>
+
+      <!-- 城市 -->
+      <section class="card panel-pane" data-panel="loc">
+        <div class="card-head">
+          <h2>城市与天气</h2>
+          <span class="spacer"></span>
+          <label class="vis-toggle" title="看板显示日期板块"><input type="checkbox" id="visDate"><span class="track"></span>日期</label>
+          <label class="vis-toggle" title="看板显示天气板块"><input type="checkbox" id="visWeather"><span class="track"></span>天气</label>
+        </div>
+        <div class="seg" id="locSeg">
+          <label data-mode="manual"><input type="radio" name="locmode" value="manual">手动指定城市</label>
+          <label data-mode="auto"><input type="radio" name="locmode" value="auto">按公网 IP 自动</label>
+        </div>
+
+        <div id="manualBox">
+          <div class="field">
+            <label>城市名（中文或拼音）</label>
+            <div class="with-btn">
+              <input id="cityName" placeholder="例如 深圳 / Shenzhen">
+              <button id="searchBtn">搜索</button>
+            </div>
+          </div>
+          <div class="cands" id="cands"></div>
+          <div class="grid2">
+            <div class="field"><label>纬度</label><input id="lat" type="number" step="0.0001" inputmode="decimal"></div>
+            <div class="field"><label>经度</label><input id="lon" type="number" step="0.0001" inputmode="decimal"></div>
+          </div>
+          <div class="field"><label>时区</label><input id="tz" placeholder="Asia/Shanghai"></div>
+          <p class="tip">搜索选中候选会自动填好经纬度；也可以直接从别处抄数字。</p>
+        </div>
+
+        <div id="autoBox" class="auto-box" hidden></div>
+      </section>
+
+      <!-- 每日短语 -->
+      <section class="card panel-pane" data-panel="quote">
+        <div class="card-head">
+          <h2>每日短语</h2>
+          <span class="badge" id="quoteBadge">0</span>
+          <span class="spacer"></span>
+          <label class="vis-toggle" title="看板显示页脚短语"><input type="checkbox" id="visQuote"><span class="track"></span>显示</label>
+          <button id="addQuote">＋ 添加</button>
+        </div>
+        <div class="list" id="quoteList"></div>
+        <p class="tip">每天按日期切换一条，显示在页脚。关闭「显示」则页脚不显示短语。</p>
+      </section>
+
+      <!-- 照片 -->
+      <section class="card panel-pane" data-panel="photo">
+        <div class="card-head">
+          <h2>照片</h2>
+          <span class="badge" id="photoBadge">0 张</span>
+          <span class="spacer"></span>
+          <button id="pushPhotoBtn" title="切到照片页并让 Kindle 立刻刷新">推送照片到 Kindle</button>
+        </div>
+        <div class="photo-drop" id="photoDrop">
+          <div class="photo-drop-inner">
+            <div class="photo-drop-ico">▧</div>
+            <div><b>点击选择照片</b> 或把图片拖到这里</div>
+            <div class="tip">支持 JPG / PNG / WEBP，单张 ≤ 20MB；自动等比缩放并转成适合 Kindle 的灰阶预览</div>
+          </div>
+          <input type="file" id="photoFile" accept="image/*" multiple hidden>
+        </div>
+        <div class="photo-progress" id="photoProgress"></div>
+        <div class="photo-grid" id="photoGrid"></div>
+        <p class="tip" id="photoTip">照片会按下面的顺序在 Kindle 上自动轮播，每轮刷新切换一张。用 ← → 调整顺序。</p>
+      </section>
+
+      <!-- 刷新设置 -->
+      <section class="card panel-pane" data-panel="schedule">
+        <div class="card-head"><h2>刷新设置</h2></div>
+        <div class="field">
+          <label>自动刷新间隔（分钟）</label>
+          <input id="intervalMin" type="number" min="1" max="240" inputmode="numeric">
+          <p class="tip">Kindle 每隔多久拉取一次新看板。默认 15 分钟。</p>
+        </div>
+        <div class="field">
+          <label>全屏刷新周期（每 N 次）</label>
+          <input id="fullRefreshEvery" type="number" min="0" max="20" inputmode="numeric">
+          <p class="tip">局部刷新快但会累积残影；每 N 次做一次全刷（会闪一下）清残影。0 = 每次都全刷，建议 3。</p>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>休眠开始</label><input id="sleepStart" type="time"></div>
+          <div class="field"><label>休眠结束</label><input id="sleepEnd" type="time"></div>
+        </div>
+        <p class="tip">休眠时段内 Kindle 不刷新、保持休眠省电；支持跨午夜（如 23:00 → 05:00）。此设置会自动同步到 Kindle 端脚本。</p>
+        <div class="field">
+          <label class="vis-toggle" title="待办或便签变更后自动推送到 Kindle"><input type="checkbox" id="changePush"><span class="track"></span>变更推送</label>
+          <p class="tip">打开后，待办或便签一旦有新增 / 删除 / 修改 / 完成状态变化，几秒后自动触发一次「推送到 Kindle」，无需手动点。连续改动会合并成一次推送。需 Mac 与 Kindle 在线且看板服务运行。</p>
+        </div>
+      </section>
+
+      <!-- 设备设置 -->
+      <section class="card panel-pane" data-panel="device">
+        <div class="card-head"><h2>设备设置</h2></div>
+        <div class="field">
+          <label>设备模板</label>
+          <select id="devPreset">
+            <option value="pw1">Kindle PaperWhite 1</option>
+            <option value="pw2">Kindle PaperWhite 2</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="field"><label>设备名称</label><input id="devName" placeholder="我的 Kindle"></div>
+        <div class="field">
+          <label>显示方向</label>
+          <select id="devOrient">
+            <option value="portrait">竖屏</option>
+            <option value="landscape">横屏</option>
+            <option value="portrait_flip">竖屏（旋转180°）</option>
+            <option value="landscape_flip">横屏（旋转180°）</option>
+          </select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>宽度（px）</label><input id="devW" type="number" min="200" max="2500" inputmode="numeric"></div>
+          <div class="field"><label>高度（px）</label><input id="devH" type="number" min="200" max="2500" inputmode="numeric"></div>
+        </div>
+        <p class="tip">PW1 / PW2 模板会自动填入分辨率。输出始终是竖屏画布：选「横屏」会把内容横向排版后旋转 90°，需把 Kindle 横过来阅读；日常建议「竖屏」。</p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card">
+        <img class="preview-img" id="preview" alt="看板预览">
+        <div class="btn-row">
+          <button id="reloadPreview">刷新预览</button>
+          <button id="pushBtn" title="通过 SSH 让 Kindle 立刻拉一次图">推送到 Kindle</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TODO_LIMIT = 8;      // 前后台统一：待办最多 8 条（不做分页）
+const TODO_TEXT_MAX = 25;  // 每条待办最多 25 字
+const NOTE_LIMIT = 1;      // 便签最多 1 条
+const NOTE_TEXT_MAX = 100; // 每条便签最多 100 字
+const PRESETS = {
+  pw1:    { width: 758,  height: 1024, orientation: 'portrait' },
+  pw2:    { width: 758,  height: 1024, orientation: 'portrait' },
+  custom: null,
+};
+const PANELS = ['todo', 'note', 'loc', 'quote', 'photo', 'schedule', 'device'];
+const $ = (s) => document.querySelector(s);
+let state = { todos: [], notes: [], quotes: [], photos: [], location: {}, modules: {},
+              schedule: {interval_minutes:15, sleep_start:'23:00', sleep_end:'05:00', change_push:false},
+              device: {preset:'pw1', name:'我的 Kindle', orientation:'portrait', width:758, height:1024} };
+let info = {};
+let saveTimer = null;
+let saving = false;
+let saveAgain = false;
+
+function toast(msg, bad) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'on' + (bad ? ' bad' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = bad ? 'bad' : ''; }, 2600);
+}
+function saveState(kind, text) {
+  const el = $('#saveState');
+  el.className = kind || '';
+  $('#savedHint').textContent = text;
+}
+// 任何改动都排入防抖保存：600ms 静止后写盘 + 自动刷新预览
+function markDirty() {
+  saveState('saving', '待保存…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveTimer = null; save(); }, 600);
+}
+function stamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+/* ─────────── 导航切换 ─────────── */
+function showPanel(name, silent) {
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('on', b.dataset.panel === name));
+  document.querySelectorAll('.panel-pane').forEach((p) => p.classList.toggle('on', p.dataset.panel === name));
+  // 切到城市页时补一次渲染：探测结果 / 输入框可能刚变化
+  if (name === 'loc') renderLocation();
+  if (!silent) history.replaceState(null, '', '#' + name);
+  refreshPreview();  // 预览跟随当前面板：照片页看照片，其它看信息看板
+}
+document.querySelectorAll('.nav-item').forEach((b) => {
+  b.addEventListener('click', () => showPanel(b.dataset.panel));
+});
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (PANELS.includes(h)) showPanel(h, true);
+});
+
+/* ─────────── 待办 ─────────── */
+function renderTodos() {
+  const box = $('#todoList');
+  box.innerHTML = '';
+  if (!state.todos.length) {
+    box.innerHTML = '<div class="empty">还没有待办，点右上「添加」。</div>';
+  }
+  state.todos.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'row' + (t.done ? ' done' : '');
+    row.innerHTML = `
+      <span class="idx">${i + 1}</span>
+      <input type="checkbox" class="chk" ${t.done ? 'checked' : ''}>
+      <input class="txt" value="${esc(t.text)}" maxlength="${TODO_TEXT_MAX}" placeholder="要做什么（最多 ${TODO_TEXT_MAX} 字）">
+      <div class="ops">
+        <button class="ghost" data-act="up" title="上移" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="ghost" data-act="down" title="下移" ${i === state.todos.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="ghost danger" data-act="del" title="删除">✕</button>
+      </div>`;
+
+    const chk = row.querySelector('.chk');
+    chk.addEventListener('change', () => {
+      t.done = chk.checked;
+      row.classList.toggle('done', t.done);
+      updateTodoMeta();
+      markDirty();
+    });
+    const inp = row.querySelector('.txt');
+    inp.addEventListener('input', () => { t.text = inp.value; markDirty(); });
+
+    row.querySelectorAll('[data-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        if (act === 'del') state.todos.splice(i, 1);
+        if (act === 'up' && i > 0) [state.todos[i - 1], state.todos[i]] = [state.todos[i], state.todos[i - 1]];
+        if (act === 'down' && i < state.todos.length - 1)
+          [state.todos[i + 1], state.todos[i]] = [state.todos[i], state.todos[i + 1]];
+        markDirty(); renderTodos();
+      });
+    });
+    box.appendChild(row);
+  });
+  updateTodoMeta();
+}
+function updateTodoMeta() {
+  const total = state.todos.length;
+  const done = state.todos.filter((t) => t.done).length;
+  const pending = total - done;
+  const addBtn = $('#addTodo');
+  addBtn.disabled = false;              // 保持可点：点了才提示超限，符合"尝试添加第 9 条时提示"
+  // 徽标统一为「未完成 / 总数」——看板与后台口径一致
+  $('#todoBadge').textContent = `${pending} / ${total}`;
+  $('#navTodoBadge').textContent = pending;
+  $('#todoTip').textContent = `徽标「未完成 / 总数」：当前 ${pending} / ${total}；最多 ${TODO_LIMIT} 条、每条 ${TODO_TEXT_MAX} 字，`
+    + `已完成和未完成都会显示在看板上（不做分页）；`
+    + (done > 0 ? `已完成 ${done} 条（勾选后徽标数字会减少）。` : '');
+}
+
+/* ─────────── 便签 ─────────── */
+function renderNotes() {
+  const box = $('#noteList');
+  box.innerHTML = '';
+  if (!state.notes.length) {
+    box.innerHTML = '<div class="empty">还没有便签，点右上「添加」。</div>';
+  }
+  state.notes.forEach((n) => {
+    const card = document.createElement('div');
+    card.className = 'notecard';
+    card.innerHTML = `
+      <textarea rows="3" maxlength="${NOTE_TEXT_MAX}" placeholder="便签内容（最多 ${NOTE_TEXT_MAX} 字，不显示标题）">${esc(n.text)}</textarea>
+      <div class="nc-foot"><span class="nc-count">0 / ${NOTE_TEXT_MAX}</span>
+        <button class="ghost danger" data-act="del" title="删除">✕ 删除</button>
+      </div>`;
+    const area = card.querySelector('textarea');
+    const counter = card.querySelector('.nc-count');
+    const syncCount = () => { counter.textContent = `${area.value.length} / ${NOTE_TEXT_MAX}`; };
+    syncCount();
+    area.addEventListener('input', (e) => {
+      n.text = e.target.value.slice(0, NOTE_TEXT_MAX);
+      syncCount(); markDirty();
+    });
+    card.querySelector('[data-act="del"]').addEventListener('click', () => {
+      state.notes.splice(0, 1); markDirty(); renderNotes();
+    });
+    box.appendChild(card);
+  });
+  $('#noteBadge').textContent = state.notes.length;
+  $('#navNoteBadge').textContent = state.notes.length;
+  $('#noteTip').textContent = state.notes.length
+    ? `只可有 ${NOTE_LIMIT} 条便签、最多 ${NOTE_TEXT_MAX} 字；正文自动换行显示在看板上，不显示标题。`
+    : `还没有便签，点右上「添加」新增（最多 ${NOTE_LIMIT} 条、${NOTE_TEXT_MAX} 字）。`;
+}
+
+/* ─────────── 城市 ─────────── */
+function renderLocation() {
+  const loc = state.location;
+  const auto = !!loc.auto;
+  $('#locSeg').querySelectorAll('label').forEach((l) => {
+    l.classList.toggle('on', (l.dataset.mode === 'auto') === auto);
+  });
+  $('#manualBox').hidden = auto;
+  $('#autoBox').hidden = !auto;
+
+  $('#cityName').value = loc.city || '';
+  $('#lat').value = loc.latitude ?? '';
+  $('#lon').value = loc.longitude ?? '';
+  $('#tz').value = loc.timezone || '';
+
+  if (auto) {
+    const d = info.detected || {};
+    $('#autoBox').innerHTML = d.city
+      ? `当前按公网出口定位：<b>${esc(d.city)}</b>　纬度 ${d.latitude}，经度 ${d.longitude}<br>
+         出口 IP <b>${esc(d.ip || '-')}</b>　来源 ${esc(d.source || '-')}
+         <br><span style="font-size:12px">IP 定位只看网络出口，走了代理/VPN 时可能不是你的实际位置。</span>`
+      : '按公网 IP 定位（本次探测失败，将沿用手填坐标）。';
+  }
+}
+
+/* ─────────── 模块显示开关 ─────────── */
+function renderVisibility() {
+  const m = state.modules || {};
+  const dflt = (k) => m[k] !== false;  // 未配置默认显示
+  $('#visTodos').checked   = dflt('todos');
+  $('#visNotes').checked   = dflt('notes');
+  $('#visDate').checked    = dflt('date');
+  $('#visWeather').checked = dflt('weather');
+  $('#visQuote').checked   = dflt('quote');
+}
+['visTodos','visNotes','visDate','visWeather','visQuote'].forEach((id) => {
+  $('#'+id).addEventListener('change', () => {
+    const map = {visTodos:'todos', visNotes:'notes', visDate:'date', visWeather:'weather', visQuote:'quote'};
+    state.modules[map[id]] = $('#'+id).checked;
+    markDirty();
+  });
+});
+
+/* ─────────── 每日短语 ─────────── */
+function renderQuotes() {
+  const box = $('#quoteList');
+  box.innerHTML = '';
+  if (!state.quotes.length) {
+    box.innerHTML = '<div class="empty">还没有短语，点右上「添加」。</div>';
+  }
+  state.quotes.forEach((q, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <span class="idx">${i + 1}</span>
+      <input class="txt" value="${esc(q)}" placeholder="一句名言 / 警句">
+      <div class="ops">
+        <button class="ghost" data-act="up" title="上移" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="ghost" data-act="down" title="下移" ${i === state.quotes.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="ghost danger" data-act="del" title="删除">✕</button>
+      </div>`;
+    row.querySelector('.txt').addEventListener('input', (e) => { state.quotes[i] = e.target.value; markDirty(); });
+    row.querySelectorAll('[data-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        if (act === 'del') state.quotes.splice(i, 1);
+        if (act === 'up' && i > 0) [state.quotes[i - 1], state.quotes[i]] = [state.quotes[i], state.quotes[i - 1]];
+        if (act === 'down' && i < state.quotes.length - 1)
+          [state.quotes[i + 1], state.quotes[i]] = [state.quotes[i], state.quotes[i + 1]];
+        markDirty(); renderQuotes();
+      });
+    });
+    box.appendChild(row);
+  });
+  $('#quoteBadge').textContent = state.quotes.length;
+  $('#navQuoteBadge').textContent = state.quotes.length;
+}
+
+/* ─────────── 照片 ─────────── */
+function renderPhotos() {
+  const grid = $('#photoGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const photos = state.photos || [];
+  if (!photos.length) {
+    grid.innerHTML = '<div class="empty">还没有照片，点上方选择或拖入图片上传。</div>';
+  }
+  photos.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    const name = esc(p.name || `照片 ${i + 1}`);
+    card.innerHTML = `
+      <img src="/admin/api/photo/file?id=${encodeURIComponent(p.id)}" alt="${name}" loading="lazy">
+      <span class="pc-no">${i + 1}</span>
+      <div class="pc-name" title="${name}">${name}</div>
+      <div class="pc-ops">
+        <button data-act="up" title="前移" ${i === 0 ? 'disabled' : ''}>←</button>
+        <button data-act="down" title="后移" ${i === photos.length - 1 ? 'disabled' : ''}>→</button>
+        <button data-act="del" class="del" title="删除">✕</button>
+      </div>`;
+    card.querySelectorAll('[data-act]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const act = b.dataset.act;
+        try {
+          let r;
+          if (act === 'del') {
+            r = await fetch('/admin/api/photo/delete', { method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: p.id }) });
+          } else {
+            r = await fetch('/admin/api/photo/move', { method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: p.id, delta: act === 'up' ? -1 : 1 }) });
+          }
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || '操作失败');
+          state.photos = d.photos || [];
+          renderPhotos();
+          refreshPreview();
+        } catch (e) {
+          toast('照片操作失败：' + e.message, true);
+        }
+      });
+    });
+    grid.appendChild(card);
+  });
+  $('#photoBadge').textContent = photos.length + ' 张';
+  $('#navPhotoBadge').textContent = photos.length;
+  const limit = info.photoLimit || 60;
+  $('#photoTip').textContent = `照片会按上面的顺序在 Kindle 上自动轮播，每轮刷新切换一张（最多 ${limit} 张）。用 ← → 调整顺序。`;
+  // 切到照片页时，右侧预览指向第一张照片
+  if (photos.length) $('#preview').src = '/frame.png?page=photo&i=0&t=' + Date.now();
+}
+
+// 压缩图片：长边超过 2000px 先用 canvas 缩小，降低上传体积
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxEdge = 2000;
+      let { width: w, height: h } = img;
+      const edge = Math.max(w, h);
+      if (edge > maxEdge) { const s = maxEdge / edge; w = Math.round(w * s); h = Math.round(h * s); }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.86));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+    img.src = url;
+  });
+}
+
+async function uploadPhotos(files) {
+  const prog = $('#photoProgress');
+  const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
+  if (!list.length) return;
+  const limit = info.photoLimit || 60;
+  let done = 0, failed = 0;
+  for (const f of list) {
+    if (state.photos.length + done >= limit) { toast(`最多 ${limit} 张，其余未上传`, true); break; }
+    try {
+      const dataUrl = await compressImage(f);
+      prog.className = 'on';
+      prog.textContent = `上传中 ${done + 1}/${list.length}：${f.name}`;
+      const r = await fetch('/admin/api/photo/upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: dataUrl, name: f.name.replace(/\.[^.]+$/, '') }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '上传失败');
+      state.photos = d.photos || [];
+      done++;
+    } catch (e) {
+      failed++; toast(`「${f.name}」上传失败：${e.message}`, true);
+    }
+  }
+  prog.className = '';
+  prog.textContent = done ? `已上传 ${done} 张${failed ? `，失败 ${failed} 张` : ''}` : '';
+  renderPhotos();
+  refreshPreview();
+  if (done) toast(`已上传 ${done} 张照片`);
+}
+
+function initPhotoHandlers() {
+  const drop = $('#photoDrop');
+  const input = $('#photoFile');
+  if (!drop || !input) return;
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { uploadPhotos(input.files); input.value = ''; });
+  ['dragenter', 'dragover'].forEach((ev) =>
+    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach((ev) =>
+    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', (e) => uploadPhotos(e.dataTransfer.files));
+  const pb = $('#pushPhotoBtn');
+  if (pb) pb.addEventListener('click', async () => {
+    pb.disabled = true; pb.textContent = '推送中…';
+    try {
+      const r = await fetch('/admin/api/push', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: 'photo' }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.detail || d.error || '推送失败');
+      toast('已切到照片页并刷新 Kindle');
+    } catch (e) {
+      toast('推送失败：' + e.message, true);
+    } finally {
+      pb.disabled = false; pb.textContent = '推送照片到 Kindle';
+    }
+  });
+}
+
+/* ─────────── 刷新设置 ─────────── */
+function renderSchedule() {
+  const s = state.schedule || {};
+  $('#intervalMin').value = s.interval_minutes ?? 15;
+  $('#fullRefreshEvery').value = s.full_refresh_every ?? 3;
+  $('#sleepStart').value = s.sleep_start || '23:00';
+  $('#sleepEnd').value = s.sleep_end || '05:00';
+  $('#changePush').checked = !!s.change_push;
+}
+
+/* ─────────── 设备设置 ─────────── */
+function renderDevice() {
+  const d = state.device || {};
+  $('#devPreset').value = d.preset || 'pw1';
+  $('#devName').value = d.name || '';
+  $('#devOrient').value = d.orientation || 'portrait';
+  $('#devW').value = d.width ?? 758;
+  $('#devH').value = d.height ?? 1024;
+}
+
+/* ─────────── 预览与状态 ─────────── */
+function refreshPreview() {
+  const photoOn = document.querySelector('.nav-item.on')?.dataset.panel === 'photo';
+  $('#preview').src = photoOn
+    ? '/frame.png?page=photo&i=0&t=' + Date.now()
+    : '/frame.png?t=' + Date.now();
+}
+
+/* ─────────── 数据加载 / 自动保存 ─────────── */
+async function load() {
+  const r = await fetch('/admin/api/state', { cache: 'no-store' });
+  const d = await r.json();
+  info = d;
+  state.todos = (d.config.todos || []).slice(0, TODO_LIMIT).map((t) => ({
+    id: t.id || '', text: String(t.text || '').slice(0, TODO_TEXT_MAX), done: !!t.done,
+  }));
+  state.notes = (d.config.notes && d.config.notes.length
+    ? d.config.notes
+    : (d.config.note && d.config.note.text ? [d.config.note] : [])
+  ).slice(0, NOTE_LIMIT).map((n) => ({ id: n.id || '', text: String(n.text || '').slice(0, NOTE_TEXT_MAX) }));
+  state.location = Object.assign({ auto: false, city: '', latitude: null, longitude: null, timezone: '' },
+    d.config.location || {});
+  state.quotes = Array.isArray(d.config.quotes) ? d.config.quotes.slice() : [];
+  state.photos = Array.isArray(d.photos) ? d.photos.slice() : [];
+  info.photoLimit = (d.board && d.board.photo_limit) || 60;
+  state.modules = Object.assign({date:true,weather:true,todos:true,notes:true,quote:true}, d.config.modules || {});
+  state.schedule = Object.assign({interval_minutes:15, full_refresh_every:3, sleep_start:'23:00', sleep_end:'05:00', change_push:false}, d.config.schedule || {});
+  state.device = Object.assign({preset:'pw1', name:'我的 Kindle', orientation:'portrait', width:758, height:1024}, d.config.device || {});
+  renderTodos(); renderNotes(); renderLocation();
+  renderQuotes(); renderPhotos(); renderSchedule(); renderDevice(); renderVisibility();
+  const h = location.hash.slice(1);
+  showPanel(PANELS.includes(h) ? h : 'todo', true);
+  refreshPreview();
+  saveState('', '已载入 · ' + stamp());
+}
+
+function buildPayload() {
+  const lat = parseFloat($('#lat').value);
+  const lon = parseFloat($('#lon').value);
+  const intMin = parseInt($('#intervalMin').value, 10);
+  const fullEvery = parseInt($('#fullRefreshEvery').value, 10);
+  const devW = parseInt($('#devW').value, 10);
+  const devH = parseInt($('#devH').value, 10);
+  return {
+    todos: state.todos.filter((t) => (t.text || '').trim()).slice(0, TODO_LIMIT).map((t) => ({
+      id: t.id || '', text: String(t.text).slice(0, TODO_TEXT_MAX), done: !!t.done,
+    })),
+    notes: state.notes.filter((n) => (n.text || '').trim()).slice(0, NOTE_LIMIT).map((n) => ({
+      id: n.id || '', text: String(n.text).slice(0, NOTE_TEXT_MAX),
+    })),
+    quotes: state.quotes.filter((q) => (q || '').trim()),
+    modules: state.modules,
+    schedule: {
+      interval_minutes: Number.isFinite(intMin) ? intMin : state.schedule.interval_minutes,
+      full_refresh_every: Number.isFinite(fullEvery) ? fullEvery : state.schedule.full_refresh_every,
+      sleep_start: ($('#sleepStart').value || '23:00').trim(),
+      sleep_end: ($('#sleepEnd').value || '05:00').trim(),
+      change_push: !!$('#changePush').checked,
+    },
+    device: {
+      preset: $('#devPreset').value,
+      name: ($('#devName').value || '').trim(),
+      orientation: $('#devOrient').value,
+      width: Number.isFinite(devW) ? devW : state.device.width,
+      height: Number.isFinite(devH) ? devH : state.device.height,
+    },
+    location: {
+      auto: !!state.location.auto,
+      city: ($('#cityName').value || '').trim(),
+      latitude: Number.isFinite(lat) ? lat : state.location.latitude,
+      longitude: Number.isFinite(lon) ? lon : state.location.longitude,
+      timezone: ($('#tz').value || 'Asia/Shanghai').trim(),
+    },
+  };
+}
+
+async function save() {
+  if (saving) { saveAgain = true; return; }
+  saving = true;
+  saveState('saving', '保存中…');
+  const payload = buildPayload();
+  try {
+    const r = await fetch('/admin/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    // 不调用 load()：会重建 DOM、打断正在输入的输入框；只更新状态与预览
+    info.detected = d.detected || info.detected;
+    info.effective = d.effective || info.effective;
+    saveState('saved', '已自动保存 · ' + stamp());
+    refreshPreview();
+  } catch (e) {
+    saveState('error', '保存失败');
+    toast('保存失败：' + e.message, true);
+  } finally {
+    saving = false;
+    if (saveAgain) { saveAgain = false; save(); }
+  }
+}
+
+async function pushKindle() {
+  const b = $('#pushBtn');
+  b.disabled = true; b.textContent = '推送中…';
+  try {
+    const r = await fetch('/admin/api/push', { method: 'POST' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.detail || d.error || '推送失败');
+    toast('Kindle 已刷新');
+  } catch (e) {
+    toast('推送失败：' + e.message, true);
+  } finally {
+    b.disabled = false; b.textContent = '推送到 Kindle';
+  }
+}
+
+function newId(prefix) {
+  return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ─────────── 事件绑定 ─────────── */
+$('#addTodo').addEventListener('click', () => {
+  if (state.todos.length >= TODO_LIMIT) {
+    toast(`超出数量限制：待办最多 ${TODO_LIMIT} 条，请先删除一条再加`, true);
+    return;
+  }
+  state.todos.push({ id: newId('t'), text: '', done: false });
+  markDirty(); renderTodos();
+  const inputs = $('#todoList').querySelectorAll('.txt');
+  inputs[inputs.length - 1].focus();
+});
+$('#addNote').addEventListener('click', () => {
+  if (state.notes.length >= NOTE_LIMIT) {
+    toast(`超出数量限制：便签最多 ${NOTE_LIMIT} 条，请先删除再添加`, true);
+    return;
+  }
+  state.notes.push({ id: newId('n'), text: '' });
+  markDirty(); renderNotes();
+  const areas = $('#noteList').querySelectorAll('textarea');
+  areas[areas.length - 1].focus();
+});
+$('#addQuote').addEventListener('click', () => {
+  state.quotes.push('');
+  markDirty(); renderQuotes();
+  const inputs = $('#quoteList').querySelectorAll('.txt');
+  inputs[inputs.length - 1].focus();
+});
+
+$('#locSeg').addEventListener('click', (e) => {
+  const label = e.target.closest('label');
+  if (!label) return;
+  const mode = label.dataset.mode;
+  state.location.auto = mode === 'auto';
+  renderLocation();
+  markDirty();
+});
+
+$('#searchBtn').addEventListener('click', searchCity);
+$('#cityName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchCity(); } });
+
+async function searchCity() {
+  const q = ($('#cityName').value || '').trim();
+  const box = $('#cands');
+  if (!q) { toast('先填个城市名'); return; }
+  box.innerHTML = '<div class="tip" style="padding:4px 2px">搜索中…</div>';
+  try {
+    const r = await fetch('/admin/api/geocode?q=' + encodeURIComponent(q), { cache: 'no-store' });
+    const d = await r.json();
+    const list = d.results || [];
+    if (!list.length) { box.innerHTML = '<div class="tip" style="padding:4px 2px">没搜到，换个名字或直接填经纬度。</div>'; return; }
+    box.innerHTML = '';
+    list.forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'cand';
+      b.innerHTML = `<span>${esc(c.name)} <em>${esc([c.admin1, c.country].filter(Boolean).join(' · '))}</em></span>
+                     <em>${c.latitude}, ${c.longitude}</em>`;
+      b.addEventListener('click', () => {
+        state.location.city = c.name;
+        state.location.latitude = c.latitude;
+        state.location.longitude = c.longitude;
+        state.location.timezone = c.timezone || 'Asia/Shanghai';
+        $('#cityName').value = c.name;
+        $('#lat').value = c.latitude;
+        $('#lon').value = c.longitude;
+        $('#tz').value = c.timezone || 'Asia/Shanghai';
+        box.innerHTML = '';
+        markDirty();
+        toast('已选 ' + c.name + '，正在保存');
+      });
+      box.appendChild(b);
+    });
+  } catch (e) {
+    box.innerHTML = '<div class="tip" style="padding:4px 2px">搜索失败：' + esc(e.message) + '</div>';
+  }
+}
+
+['#cityName', '#lat', '#lon', '#tz'].forEach((sel) => {
+  $(sel).addEventListener('input', () => {
+    if (sel === '#cityName') state.location.city = $(sel).value;
+    if (sel === '#lat') state.location.latitude = parseFloat($(sel).value);
+    if (sel === '#lon') state.location.longitude = parseFloat($(sel).value);
+    if (sel === '#tz') state.location.timezone = $(sel).value;
+    markDirty();
+  });
+});
+
+// 刷新设置输入
+['#intervalMin', '#fullRefreshEvery', '#sleepStart', '#sleepEnd'].forEach((sel) => {
+  $(sel).addEventListener('input', markDirty);
+});
+$('#changePush').addEventListener('change', markDirty);
+
+// 设备：模板切换自动填分辨率；方向切换自动交换宽高
+$('#devPreset').addEventListener('change', () => {
+  const p = PRESETS[$('#devPreset').value];
+  if (p) { $('#devW').value = p.width; $('#devH').value = p.height; $('#devOrient').value = p.orientation; }
+  markDirty();
+});
+let lastOrient = null;
+$('#devOrient').addEventListener('focus', () => { lastOrient = $('#devOrient').value; });
+$('#devOrient').addEventListener('change', () => {
+  const prev = lastOrient || 'portrait';
+  const now = $('#devOrient').value;
+  const wasLand = prev.includes('landscape'), isLand = now.includes('landscape');
+  if (wasLand !== isLand) {  // 横竖切换：交换宽高
+    const w = $('#devW').value, h = $('#devH').value;
+    $('#devW').value = h; $('#devH').value = w;
+  }
+  lastOrient = now;
+  markDirty();
+});
+['#devName', '#devW', '#devH'].forEach((sel) => {
+  $(sel).addEventListener('input', markDirty);
+});
+
+$('#reloadPreview').addEventListener('click', refreshPreview);
+$('#pushBtn').addEventListener('click', pushKindle);
+initPhotoHandlers();
+
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
+    else toast('已自动保存，无需手动保存');
+  }
+});
+// 未落盘的改动：离开前尽量用 sendBeacon 补一次保存
+window.addEventListener('beforeunload', () => {
+  if (saveTimer || saving) {
+    clearTimeout(saveTimer);
+    navigator.sendBeacon && navigator.sendBeacon('/admin/api/save',
+      new Blob([JSON.stringify(buildPayload())], { type: 'application/json' }));
+  }
+});
+
+load().catch((e) => toast('加载失败：' + e.message, true));
+</script>
+</body>
+</html>

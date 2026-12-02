@@ -1,0 +1,88 @@
+{
+  "device": {
+    "preset": "pw1",
+    "name": "我的 Kindle",
+    "orientation": "portrait",
+    "width": 758,
+    "height": 1024
+  },
+  "location": {
+    "auto": true,
+    "city": "上海",
+    "latitude": 31.2222,
+    "longitude": 121.4581,
+    "timezone": "Asia/Shanghai"
+  },
+  "todos": [
+    {
+      "id": "t_mwoerly7a0us1",
+      "text": "待办8",
+      "done": false
+    },
+    {
+      "id": "t_mwofaqa8pyvcy",
+      "text": "待办9",
+      "done": false
+    },
+    {
+      "id": "t_mwofauv08xpgc",
+      "text": "待办0",
+      "done": false
+    },
+    {
+      "id": "t_mwofb2ugd7hs1",
+      "text": "待办",
+      "done": false
+    },
+    {
+      "id": "t_mwofb4jnw9xgb",
+      "text": "待办99",
+      "done": false
+    },
+    {
+      "id": "t_18c63dee98",
+      "text": "测试",
+      "done": false
+    },
+    {
+      "id": "t_b9dc81832a",
+      "text": "这是一条内容超过25个字的待办事项测试看看能不能成",
+      "done": false
+    },
+    {
+      "id": "t_mwoh0n4l8wuov",
+      "text": "sdafasdfasd",
+      "done": false
+    }
+  ],
+  "notes": [
+    {
+      "id": "n_mwogzmmvwe0bh",
+      "text": "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十"
+    }
+  ],
+  "quotes": [
+    "业精于勤，荒于嬉；行成于思，毁于随。",
+    "凡事预则立，不预则废。",
+    "不积跬步，无以至千里。",
+    "知之为知之，不知为不知，是知也。",
+    "路虽远行则将至，事虽难做则必成。",
+    "博观而约取，厚积而薄发。",
+    "君子求诸己，小人求诸人。",
+    "静以修身，俭以养德。"
+  ],
+  "modules": {
+    "date": true,
+    "weather": true,
+    "todos": true,
+    "notes": true,
+    "quote": true
+  },
+  "schedule": {
+    "interval_minutes": 15,
+    "sleep_start": "23:00",
+    "sleep_end": "05:00",
+    "full_refresh_every": 3,
+    "change_push": false
+  }
+}

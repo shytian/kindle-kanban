@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "name": "KindleKanban 看板",
+      "priority": -999,
+      "items": [
+        {
+          "name": "立即刷新一屏",
+          "priority": 1,
+          "action": "./bin/refresh.sh",
+          "exitmenu": true
+        },
+        {
+          "name": "诊断（结果显示在屏幕）",
+          "priority": 2,
+          "action": "./bin/diag.sh",
+          "exitmenu": true
+        },
+        {
+          "name": "启动守护（间隔以管理后台为准）",
+          "priority": 3,
+          "action": "./bin/start.sh",
+          "exitmenu": true
+        },
+        {
+          "name": "停止守护",
+          "priority": 4,
+          "action": "./bin/stop.sh",
+          "exitmenu": false
+        },
+        {
+          "name": "查看状态",
+          "priority": 5,
+          "action": "./bin/status.sh",
+          "exitmenu": false
+        }
+      ]
+    }
+  ]
+}
